@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Afterflash Interactive</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Shippori+Mincho:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --paper: #f9f8f5;
+      --ink: #141312;
+      --ink-soft: #4e4b47;
+      --ink-faint: #8f8a82;
+      --seal-red: #9e2a22;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--paper);
+      color: var(--ink);
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow-x: hidden;
+    }
+
+    body {
+      background-color: var(--paper);
+      line-height: 1.8;
+      -webkit-font-smoothing: antialiased;
+      position: relative;
+    }
+
+    /* Live CPUParticles2D-Style Black Ink Smoke & Splashes Canvas */
+    #inkParticles {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Subtle Washi Paper Grain (No Borders) */
+    .paper-grain {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0.04;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23grain)'/%3E%3C/svg%3E");
+    }
+
+    /* Borderless Soft-Fade Header — Zero Hard Lines, Zero Glassmorphism */
+    header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      padding: 1.5rem 6vw 2.4rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 100;
+      background: linear-gradient(to bottom, var(--paper) 45%, rgba(249, 248, 245, 0) 100%);
+    }
+
+    .nav-brand {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      text-decoration: none;
+      color: var(--ink);
+    }
+
+    /* Soft Rounded Logo Pill — No Border */
+    .nav-logo {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background-color: #000000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14);
+      transition: transform 0.4s ease;
+    }
+
+    .nav-brand:hover .nav-logo {
+      transform: scale(1.08);
+    }
+
+    .nav-logo img {
+      width: 128%;
+      height: 128%;
+      object-fit: cover;
+    }
+
+    .nav-title {
+      font-family: 'Shippori Mincho', Georgia, serif;
+      font-size: 0.96rem;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 2.4rem;
+    }
+
+    .nav-links a {
+      font-size: 0.8rem;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+      text-decoration: none;
+      transition: color 0.3s ease, opacity 0.3s ease;
+    }
+
+    .nav-links a:hover {
+      color: var(--ink);
+    }
+
+    /* Main Content Layer Above Ink Canvas */
+    main {
+      position: relative;
+      z-index: 2;
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 0 6vw;
+    }
+
+    /* ==========================================================
+       OPENING STAGE — FLOATING MATTE BLACK 3D CARD (NO CORNERS/BORDERS)
+       ========================================================== */
+    .hero {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 8.5rem 0 5rem;
+    }
+
+    .card-stage {
+      perspective: 1200px;
+      margin-bottom: 3rem;
+    }
+
+    /* Pure Matte Pitch-Black Semi-Non-Interactable 3D Card — Soft Organic Corners, Zero Shine, Zero Border */
+    .ink-3d-card {
+      width: min(350px, 84vw);
+      aspect-ratio: 16 / 10;
+      border-radius: 32px;
+      background-color: #000000;
+      padding: 1.5rem 1.8rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 34px 75px -16px rgba(18, 17, 16, 0.34);
+      transform-style: preserve-3d;
+      transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+      animation: softDrift 7.5s ease-in-out infinite;
+      user-select: none;
+      pointer-events: none; /* Semi-non-interactable */
+    }
+
+    .card-top {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.62rem;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: rgba(249, 248, 245, 0.35);
+      transform: translateZ(14px);
+    }
+
+    .card-logo {
+      width: 75%;
+      height: auto;
+      display: block;
+      transform: translateZ(30px);
+    }
+
+    .card-bottom {
+      font-size: 0.64rem;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: rgba(249, 248, 245, 0.5);
+      transform: translateZ(14px);
+    }
+
+    .hero-tag {
+      font-size: 0.74rem;
+      font-weight: 500;
+      letter-spacing: 0.26em;
+      text-transform: uppercase;
+      color: var(--seal-red);
+      margin-bottom: 1rem;
+    }
+
+    .hero-title {
+      font-family: 'Shippori Mincho', Georgia, serif;
+      font-size: clamp(2.2rem, 4.6vw, 3.6rem);
+      font-weight: 500;
+      line-height: 1.2;
+      max-width: 700px;
+      color: var(--ink);
+      margin-bottom: 1.25rem;
+    }
+
+    .hero-title em {
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-weight: 500;
+      color: var(--ink-soft);
+    }
+
+    .hero-sub {
+      max-width: 520px;
+      font-size: 0.98rem;
+      font-weight: 300;
+      color: var(--ink-soft);
+    }
+
+    /* ==========================================================
+       ACTIVE PRODUCTION — FEATHERED BORDERLESS POSTER DISSOLVE
+       ========================================================== */
+    .story-section {
+      padding: 7rem 0;
+    }
+
+    .work-spread {
+      display: grid;
+      grid-template-columns: 0.95fr 1.05fr;
+      gap: 4.5rem;
+      align-items: center;
+    }
+
+    /* Zero Hard Borders & Zero Sharp Corners: Poster Feathers Directly into the Paper */
+    .poster-wash {
+      width: 100%;
+      max-width: 420px;
+      margin: 0 auto;
+      will-change: transform;
+      transition: transform 0.25s ease-out;
+    }
+
+    .poster-wash img {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 36px;
+      -webkit-mask-image:
+        radial-gradient(ellipse 84% 86% at 50% 50%, #000 66%, transparent 99%);
+      mask-image:
+        radial-gradient(ellipse 84% 86% at 50% 50%, #000 66%, transparent 99%);
+      transition: transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .poster-wash:hover img {
+      transform: scale(1.025);
+    }
+
+    .work-copy {
+      display: flex;
+      flex-direction: column;
+      gap: 1.3rem;
+    }
+
+    .section-eyebrow {
+      font-size: 0.72rem;
+      font-weight: 500;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: var(--seal-red);
+    }
+
+    .work-title {
+      font-family: 'Shippori Mincho', Georgia, serif;
+      font-size: clamp(2.1rem, 3.6vw, 3.1rem);
+      font-weight: 600;
+      line-height: 1.15;
+      color: var(--ink);
+    }
+
+    .work-quote {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-style: italic;
+      font-size: 1.45rem;
+      color: var(--ink-soft);
+    }
+
+    .work-desc {
+      font-size: 0.98rem;
+      font-weight: 300;
+      color: var(--ink-soft);
+      line-height: 1.85;
+    }
+
+    /* Borderless Soft Floating Metadata Row */
+    .meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 2.2rem;
+      padding: 0.6rem 0;
+    }
+
+    .meta-strip div span {
+      display: block;
+      font-size: 0.66rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--ink-faint);
+    }
+
+    .meta-strip div strong {
+      font-family: 'Shippori Mincho', serif;
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    /* Soft Pill CTA — Zero Hard Border */
+    .ink-pill-btn {
+      align-self: flex-start;
+      margin-top: 0.5rem;
+      padding: 0.9rem 2rem;
+      border-radius: 999px;
+      background-color: var(--ink);
+      color: var(--paper);
+      font-size: 0.8rem;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      text-decoration: none;
+      box-shadow: 0 14px 32px -10px rgba(20, 19, 18, 0.35);
+      transition: transform 0.3s ease, background-color 0.3s ease;
+    }
+
+    .ink-pill-btn:hover {
+      background-color: var(--seal-red);
+      transform: translateY(-2px);
+    }
+
+    /* ==========================================================
+       STUDIO CRAFT — OPEN BORDERLESS TYPOGRAPHY (NO BOXES)
+       ========================================================== */
+    .craft-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 3.5rem;
+      margin-top: 2.5rem;
+    }
+
+    .craft-item {
+      display: flex;
+      flex-direction: column;
+      gap: 0.7rem;
+    }
+
+    .craft-num {
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-size: 1.35rem;
+      color: var(--seal-red);
+    }
+
+    .craft-item h3 {
+      font-family: 'Shippori Mincho', serif;
+      font-size: 1.25rem;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .craft-item p {
+      font-size: 0.94rem;
+      font-weight: 300;
+      color: var(--ink-soft);
+      line-height: 1.8;
+    }
+
+    /* ==========================================================
+       OFFICIAL CHANNELS — SOFT FLOATING PILLS (NO HARD LINES)
+       ========================================================== */
+    .channels-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-top: 2.2rem;
+    }
+
+    .channel-pill {
+      padding: 1rem 1.65rem;
+      border-radius: 999px;
+      background-color: rgba(20, 19, 18, 0.045);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.9rem;
+      transition: background-color 0.3s ease, transform 0.3s ease;
+    }
+
+    .channel-pill:hover {
+      background-color: rgba(20, 19, 18, 0.095);
+      transform: translateY(-2px);
+    }
+
+    .channel-pill span {
+      font-size: 0.68rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--ink-faint);
+    }
+
+    .channel-pill strong {
+      font-family: 'Shippori Mincho', serif;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    /* Borderless Colophon Footer */
+    footer {
+      position: relative;
+      z-index: 2;
+      max-width: 1140px;
+      margin: 2rem auto 0;
+      padding: 3rem 6vw 4.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      font-size: 0.78rem;
+      color: var(--ink-faint);
+    }
+
+    /* Scroll Reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity 0.95s cubic-bezier(0.16, 1, 0.3, 1), transform 0.95s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @keyframes softDrift {
+      0%, 100% { transform: translateY(0px) rotateX(2deg) rotateY(-2.5deg); }
+      50% { transform: translateY(-9px) rotateX(-2deg) rotateY(2.5deg); }
+    }
+
+    @media (max-width: 880px) {
+      .work-spread,
+      .craft-grid {
+        grid-template-columns: 1fr;
+        gap: 2.8rem;
+      }
+
+      .nav-title {
+        font-size: 0.78rem;
+        letter-spacing: 0.1em;
+      }
+
+      .nav-links {
+        gap: 1.2rem;
+      }
+
+      .story-section {
+        padding: 4.5rem 0;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Active CPUParticles2D-Style Black Ink Smoke & Splashes -->
+  <canvas id="inkParticles"></canvas>
+  <div class="paper-grain"></div>
+
+  <!-- Borderless Soft-Fade Header -->
+  <header>
+    <a href="#" class="nav-brand">
+      <div class="nav-logo">
+        <img 
+          src="https://i.ibb.co/Z6kN6SvF/AFTERFLASH-20261126-083235-0000.png" 
+          alt="Afterflash Interactive Mark" 
+        />
+      </div>
+      <span class="nav-title">Afterflash Interactive</span>
+    </a>
+
+    <nav class="nav-links">
+      <a href="#work">Work</a>
+      <a href="#craft">Craft</a>
+      <a href="#channels">Channels</a>
+    </nav>
+  </header>
+
+  <main>
+    <!-- Hero Stage with Soft-Rounded Matte Pitch-Black 3D Card -->
+    <section class="hero">
+      <div class="card-stage">
+        <div class="ink-3d-card" id="studioCard" aria-label="Afterflash Interactive Studio Mark">
+          <div class="card-top">
+            <span>EST. 2026</span>
+            <span>STUDIO MARK</span>
+          </div>
+          <img 
+            class="card-logo"
+            src="https://i.ibb.co/Z6kN6SvF/AFTERFLASH-20261126-083235-0000.png" 
+            alt="Afterflash Interactive Logo" 
+          />
+          <div class="card-bottom">Afterflash Interactive</div>
+        </div>
+      </div>
+
+      <span class="hero-tag">Independent Narrative Studio</span>
+      <h1 class="hero-title">
+        Worlds painted in <em>silence</em> and drifting ink.
+      </h1>
+      <p class="hero-sub">
+        Afterflash Interactive creates atmospheric psychological thrillers shaped entirely by human hands, tactile physics, and deliberate pacing.
+      </p>
+    </section>
+
+    <!-- Active Production: Feathered Borderless Poster -->
+    <section id="work" class="story-section">
+      <div class="work-spread">
+        <div class="poster-wash reveal" id="parallaxPoster">
+          <img 
+            src="https://i.ibb.co/mVXhRVRb/AN-AFTERFLASH-INTERACTIVE-PRODUCUT-20261126-102302-0000.png" 
+            alt="Broken Clocks' Cemetery Key Art" 
+          />
+        </div>
+
+        <div class="work-copy reveal">
+          <span class="section-eyebrow">Active Production</span>
+          <h2 class="work-title">Broken Clocks' Cemetery</h2>
+          <p class="work-quote">“1923. Every clock stopped at 11:38 AM.”</p>
+
+          <p class="work-desc">
+            A first-person psychological siege thriller set inside a barricaded Taishō-era police station. Isolated behind locked doors as unrest gathers outside, survival depends on careful observation, resource management, and uncovering why time itself halted at 11:38.
+          </p>
+
+          <div class="meta-strip">
+            <div>
+              <span>Genre</span>
+              <strong>Psychological Thriller</strong>
+            </div>
+            <div>
+              <span>Perspective</span>
+              <strong>First-Person</strong>
+            </div>
+            <div>
+              <span>Platforms</span>
+              <strong>PC &amp; Mobile</strong>
+            </div>
+          </div>
+
+          <a href="https://afterflash-interactive.itch.io" target="_blank" rel="noopener" class="ink-pill-btn">
+            Follow on itch.io &rarr;
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Studio Philosophy — Open Borderless Layout -->
+    <section id="craft" class="story-section">
+      <div class="reveal">
+        <span class="section-eyebrow">Studio Craft</span>
+      </div>
+
+      <div class="craft-grid reveal">
+        <div class="craft-item">
+          <span class="craft-num">i.</span>
+          <h3>100% Human-Made</h3>
+          <p>Every 3D environment, material pass, music track, and line of code is crafted manually—with zero generative AI shortcuts.</p>
+        </div>
+
+        <div class="craft-item">
+          <span class="craft-num">ii.</span>
+          <h3>Contained Tension</h3>
+          <p>Intimate, story-dense interiors where every locked doorway, stopped clock, and shadow carries deliberate narrative weight.</p>
+        </div>
+
+        <div class="craft-item">
+          <span class="craft-num">iii.</span>
+          <h3>Tactile Systems</h3>
+          <p>Weight-reactive object physics and grounded first-person interactions built to make every physical space feel alive.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Official Channels — Soft Floating Pills -->
+    <section id="channels" class="story-section">
+      <div class="reveal">
+        <span class="section-eyebrow">Official Channels</span>
+      </div>
+
+      <div class="channels-wrap reveal">
+        <a href="https://afterflash-interactive.itch.io" target="_blank" rel="noopener" class="channel-pill">
+          <span>itch.io</span>
+          <strong>afterflash-interactive.itch.io &nearr;</strong>
+        </a>
+
+        <a href="https://www.youtube.com/@AfterflashInteractive" target="_blank" rel="noopener" class="channel-pill">
+          <span>YouTube</span>
+          <strong>@AfterflashInteractive &nearr;</strong>
+        </a>
+
+        <a href="https://www.instagram.com/afterflash_interactive" target="_blank" rel="noopener" class="channel-pill">
+          <span>Instagram</span>
+          <strong>@afterflash_interactive &nearr;</strong>
+        </a>
+
+        <a href="https://x.com/AfterflashGames" target="_blank" rel="noopener" class="channel-pill">
+          <span>X</span>
+          <strong>@AfterflashGames &nearr;</strong>
+        </a>
+
+        <a href="mailto:afterflashinteractive@gmail.com" class="channel-pill">
+          <span>Contact</span>
+          <strong>afterflashinteractive@gmail.com &nearr;</strong>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>&copy; 2026 Afterflash Interactive. All Rights Reserved.</span>
+    <span>A division of Kryn Joint Labs</span>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. GODOT CPUPARTICLES2D-STYLE INK SPLASH & SCROLLING SMOKE ENGINE
+    //    - Procedurally paints 4 distinct organic Sumi-e ink splatter sprites
+    //    - Rapid 0.5s bloom (scale 0.3 -> 1.0 -> 1.28) + silky fade to 0%
+    //    - Scrolling emits fresh black ink smoke wisps drifting up the margins
+    // =========================================================================
+    const canvas = document.getElementById('inkParticles');
+    const ctx = canvas.getContext('2d');
+    let W, H;
+
+    function resize() {
+      W = canvas.width = window.innerWidth;
+      H = canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // Generate 4 unique organic ink-smoke / watercolor blotch sprites offscreen
+    function createInkSprite(seed) {
+      const size = 280;
+      const off = document.createElement('canvas');
+      off.width = off.height = size;
+      const c = off.getContext('2d');
+      const cx = size / 2;
+      const cy = size / 2;
+
+      // Soft smoky ink core made of layered off-center irregular washes
+      for (let i = 0; i < 16; i++) {
+        const angle = (Math.PI * 2 * i) / 16 + (Math.sin(seed * 13 + i) * 0.5);
+        const dist = 10 + Math.abs(Math.sin(seed * 7 + i * 2.3)) * 52;
+        const r = 32 + Math.abs(Math.cos(seed * 5 + i * 1.7)) * 56;
+        const x = cx + Math.cos(angle) * dist;
+        const y = cy + Math.sin(angle) * dist;
+
+        const g = c.createRadialGradient(x, y, r * 0.05, x, y, r);
+        g.addColorStop(0, 'rgba(15, 14, 14, 0.22)');
+        g.addColorStop(0.55, 'rgba(20, 19, 18, 0.09)');
+        g.addColorStop(1, 'rgba(20, 19, 18, 0)');
+        c.fillStyle = g;
+        c.beginPath();
+        c.arc(x, y, r, 0, Math.PI * 2);
+        c.fill();
+      }
+
+      // Delicate organic watercolor edge droplets (no harsh circles)
+      for (let j = 0; j < 18; j++) {
+        const a = Math.sin(seed * 19 + j * 4.1) * Math.PI * 2;
+        const d = 55 + Math.abs(Math.cos(seed * 11 + j * 3.3)) * 68;
+        const dr = 2 + Math.abs(Math.sin(seed * 3 + j)) * 9;
+        const dx = cx + Math.cos(a) * d;
+        const dy = cy + Math.sin(a) * d;
+
+        const dg = c.createRadialGradient(dx, dy, 0, dx, dy, dr);
+        dg.addColorStop(0, 'rgba(15, 14, 14, 0.26)');
+        dg.addColorStop(1, 'rgba(15, 14, 14, 0)');
+        c.fillStyle = dg;
+        c.beginPath();
+        c.arc(dx, dy, dr, 0, Math.PI * 2);
+        c.fill();
+      }
+
+      return off;
+    }
+
+    const inkSprites = [
+      createInkSprite(1.3),
+      createInkSprite(2.7),
+      createInkSprite(4.9),
+      createInkSprite(7.2)
+    ];
+
+    class InkParticle {
+      constructor(options = {}) {
+        this.sprite = inkSprites[Math.floor(Math.random() * inkSprites.length)];
+        this.x = options.x ?? Math.random() * W;
+        this.y = options.y ?? Math.random() * H;
+        this.vx = options.vx ?? (Math.random() - 0.5) * 0.25;
+        this.vy = options.vy ?? -(0.18 + Math.random() * 0.35);
+        this.baseSize = options.baseSize ?? (180 + Math.random() * 240);
+        this.rotation = Math.random() * Math.PI * 2;
+        this.rotSpeed = (Math.random() - 0.5) * 0.0022;
+        this.lifetime = options.lifetime ?? (4.5 + Math.random() * 3.0); // 4.5s - 7.5s
+        this.age = options.initialAge ?? 0;
+        this.peakAlpha = options.peakAlpha ?? (0.28 + Math.random() * 0.22);
+        this.ambient = options.ambient ?? false;
+      }
+
+      update(dt) {
+        this.age += dt;
+        const t = this.age / this.lifetime; // 0.0 -> 1.0
+        this.rotation += this.rotSpeed;
+        // Organic upward smoke curl
+        this.x += this.vx + Math.sin(this.age * 0.9 + this.rotation) * 0.28;
+        this.y += this.vy;
+
+        if (t >= 1) {
+          if (this.ambient) {
+            // Respawn cleanly in a fresh random position
+            this.x = Math.random() * W;
+            this.y = H * 0.15 + Math.random() * H * 0.85;
+            this.age = 0;
+            this.rotation = Math.random() * Math.PI * 2;
+            this.sprite = inkSprites[Math.floor(Math.random() * inkSprites.length)];
+            return true;
+          }
+          return false;
+        }
+        return true;
+      }
+
+      draw() {
+        const t = Math.min(Math.max(this.age / this.lifetime, 0), 1);
+
+        // Godot CPUParticles2D Scale Curve: 0.3 -> rapid bloom to 1.0 (~0.18) -> slow bleed to 1.28
+        let scale;
+        if (t < 0.18) {
+          const p = t / 0.18;
+          scale = 0.3 + (1 - Math.pow(1 - p, 3)) * 0.7;
+        } else {
+          const p = (t - 0.18) / 0.82;
+          scale = 1.0 + p * 0.28;
+        }
+
+        // Godot Color Ramp: Rapid 0.5s fade-in (first 16%), then long silky fade-out to strict 0%
+        let alpha;
+        if (t < 0.16) {
+          alpha = (t / 0.16) * this.peakAlpha;
+        } else {
+          const p = (t - 0.16) / 0.84;
+          alpha = Math.pow(1 - p, 1.8) * this.peakAlpha;
+        }
+
+        if (alpha <= 0.002) return;
+
+        const drawSize = this.baseSize * scale;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.translate(this.x, this.y);
+        ctx.rotate(this.rotation);
+        ctx.drawImage(this.sprite, -drawSize / 2, -drawSize / 2, drawSize, drawSize);
+        ctx.restore();
+      }
+    }
+
+    const particles = [];
+    // Ambient floating ink smokes (slow, big, non-repetitive)
+    for (let i = 0; i < 14; i++) {
+      particles.push(new InkParticle({
+        ambient: true,
+        initialAge: Math.random() * 5.0,
+        lifetime: 5.0 + Math.random() * 3.5,
+        peakAlpha: 0.24 + Math.random() * 0.16
+      }));
+    }
+
+    // Spawn black ink smoke wisps dynamically while scrolling
+    let lastScrollY = window.scrollY;
+    let lastScrollEmit = 0;
+    window.addEventListener('scroll', () => {
+      const currentY = window.scrollY;
+      const delta = currentY - lastScrollY;
+      lastScrollY = currentY;
+
+      const now = performance.now();
+      if (Math.abs(delta) > 4 && now - lastScrollEmit > 75 && particles.length < 48) {
+        lastScrollEmit = now;
+        // Favor left and right margins so text stays crisp & legible
+        const onLeft = Math.random() < 0.5;
+        const spawnX = onLeft
+          ? Math.random() * (W * 0.34)
+          : W - Math.random() * (W * 0.34);
+        const spawnY = Math.random() * H;
+
+        particles.push(new InkParticle({
+          x: spawnX,
+          y: spawnY,
+          vx: (onLeft ? 0.25 : -0.25) + (Math.random() - 0.5) * 0.3,
+          vy: delta > 0 ? -(0.6 + Math.random() * 0.7) : (0.4 + Math.random() * 0.5),
+          baseSize: 190 + Math.random() * 210,
+          lifetime: 3.8 + Math.random() * 2.2,
+          peakAlpha: 0.32 + Math.random() * 0.18,
+          ambient: false
+        }));
+      }
+    }, { passive: true });
+
+    let prevTime = performance.now();
+    function loop(now) {
+      const dt = Math.min((now - prevTime) / 1000, 0.05);
+      prevTime = now;
+
+      ctx.clearRect(0, 0, W, H);
+      for (let i = particles.length - 1; i >= 0; i--) {
+        if (!particles[i].update(dt)) {
+          particles.splice(i, 1);
+        } else {
+          particles[i].draw();
+        }
+      }
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+
+    // =========================================================================
+    // 2. SCROLL REVEAL & MATTE 3D CARD PASSIVE DRIFT (ZERO SHINE)
+    // =========================================================================
+    const revealEls = document.querySelectorAll('.reveal');
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) entry.target.classList.add('visible');
+      });
+    }, { threshold: 0.12 });
+    revealEls.forEach((el) => observer.observe(el));
+
+    const studioCard = document.getElementById('studioCard');
+    window.addEventListener('mousemove', (e) => {
+      if (!studioCard || window.innerWidth <= 880) return;
+      const xRatio = (e.clientX / window.innerWidth - 0.5) * 2;
+      const yRatio = (e.clientY / window.innerHeight - 0.5) * 2;
+      studioCard.style.animation = 'none';
+      studioCard.style.transform = `rotateX(${-yRatio * 7}deg) rotateY(${xRatio * 9}deg)`;
+    }, { passive: true });
+
+    document.addEventListener('mouseleave', () => {
+      if (studioCard) studioCard.style.animation = 'softDrift 7.5s ease-in-out infinite';
+    });
+
+    const poster = document.getElementById('parallaxPoster');
+    window.addEventListener('scroll', () => {
+      if (!poster || window.innerWidth <= 880) return;
+      const rect = poster.getBoundingClientRect();
+      const offset = (rect.top + rect.height / 2 - window.innerHeight / 2) * -0.03;
+      poster.style.transform = `translateY(${offset}px)`;
+    }, { passive: true });
+  </script>
+</body>
+</html>
