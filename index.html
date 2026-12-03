@@ -1,1082 +1,209 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Afterflash Interactive</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
-  <style>
-    :root {
-      --paper: #f9f8f5;
-      --surface-soft: rgba(20, 19, 18, 0.038);
-      --surface-hover: rgba(20, 19, 18, 0.075);
-      --ink: #151413;
-      --ink-soft: #4c4945;
-      --ink-faint: #847f78;
-      --seal-red: #942b23;
-      --font-serif: 'Newsreader', Georgia, serif;
-      --font-sans: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-    }
-
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
-
-    html, body {
-      max-width: 100%;
-      overflow-x: clip;
-      scroll-behavior: smooth;
-      background-color: var(--paper);
-      color: var(--ink);
-      font-family: var(--font-sans);
-      -webkit-font-smoothing: antialiased;
-    }
-
-    body {
-      line-height: 1.75;
-      position: relative;
-    }
-
-    /* Active CPUParticles2D-Style Black Ink Smoke Canvas */
-    #inkParticles {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      z-index: 0;
-    }
-
-    /* Subtle Washi Paper Grain */
-    .paper-grain {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 1;
-      opacity: 0.038;
-      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23grain)'/%3E%3C/svg%3E");
-    }
-
-    /* Borderless Soft-Fade Header — No Hard Lines, No Glassmorphism */
-    header {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      padding: 1.35rem 6vw 2rem;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      z-index: 100;
-      background: linear-gradient(to bottom, var(--paper) 55%, rgba(249, 248, 245, 0) 100%);
-    }
-
-    .nav-brand {
-      display: flex;
-      align-items: center;
-      gap: 0.8rem;
-      text-decoration: none;
-      color: var(--ink);
-      flex-shrink: 0;
-    }
-
-    .nav-logo {
-      width: 34px;
-      height: 34px;
-      border-radius: 50%;
-      background-color: #000000;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-      flex-shrink: 0;
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.14);
-      transition: transform 0.35s ease;
-    }
-
-    .nav-brand:hover .nav-logo {
-      transform: scale(1.06);
-    }
-
-    .nav-logo img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      transform: scale(1.22);
-    }
-
-    .nav-title {
-      font-family: var(--font-serif);
-      font-size: 1.05rem;
-      font-weight: 600;
-      letter-spacing: 0.04em;
-      color: var(--ink);
-      white-space: nowrap;
-    }
-
-    .nav-links {
-      display: flex;
-      align-items: center;
-      gap: 2.2rem;
-    }
-
-    .nav-links a {
-      font-family: var(--font-sans);
-      font-size: 0.82rem;
-      font-weight: 500;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      color: var(--ink-soft);
-      text-decoration: none;
-      transition: color 0.25s ease;
-    }
-
-    .nav-links a:hover {
-      color: var(--ink);
-    }
-
-    /* Main Content Layer */
-    main {
-      position: relative;
-      z-index: 2;
-      max-width: 1120px;
-      margin: 0 auto;
-      padding: 0 6vw;
-    }
-
-    /* ==========================================================
-       OPENING STAGE — MATTE PITCH-BLACK 3D CARD (ZERO SHINE)
-       ========================================================== */
-    .hero {
-      min-height: 96vh;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      text-align: center;
-      padding: 8.5rem 0 4.5rem;
-    }
-
-    .card-stage {
-      perspective: 1200px;
-      margin-bottom: 2.6rem;
-      width: 100%;
-      display: flex;
-      justify-content: center;
-    }
-
-    .ink-3d-card {
-      width: 340px;
-      max-width: 100%;
-      aspect-ratio: 16 / 10;
-      border-radius: 30px;
-      background-color: #000000;
-      padding: 1.35rem 1.7rem;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      align-items: center;
-      box-shadow: 0 32px 70px -18px rgba(18, 17, 16, 0.32);
-      transform-style: preserve-3d;
-      transition: transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
-      animation: softDrift 7.5s ease-in-out infinite;
-      user-select: none;
-      pointer-events: none;
-    }
-
-    .card-top {
-      width: 100%;
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.62rem;
-      font-weight: 500;
-      letter-spacing: 0.18em;
-      text-transform: uppercase;
-      color: rgba(249, 248, 245, 0.36);
-      transform: translateZ(12px);
-    }
-
-    /* Strict aspect-ratio lock prevents any logo stretching */
-    .card-logo {
-      max-width: 74%;
-      max-height: 54%;
-      width: auto;
-      height: auto;
-      object-fit: contain;
-      display: block;
-      transform: translateZ(26px);
-    }
-
-    .card-bottom {
-      font-size: 0.64rem;
-      font-weight: 500;
-      letter-spacing: 0.2em;
-      text-transform: uppercase;
-      color: rgba(249, 248, 245, 0.5);
-      transform: translateZ(12px);
-    }
-
-    .hero-tag {
-      font-size: 0.74rem;
-      font-weight: 600;
-      letter-spacing: 0.2em;
-      text-transform: uppercase;
-      color: var(--seal-red);
-      margin-bottom: 0.9rem;
-    }
-
-    .hero-title {
-      font-family: var(--font-serif);
-      font-size: clamp(2.1rem, 4.4vw, 3.35rem);
-      font-weight: 500;
-      line-height: 1.18;
-      max-width: 660px;
-      color: var(--ink);
-      margin-bottom: 1.1rem;
-    }
-
-    .hero-sub {
-      max-width: 520px;
-      font-size: 0.98rem;
-      font-weight: 400;
-      color: var(--ink-soft);
-    }
-
-    /* Shared Section Spacing */
-    .story-section {
-      padding: 6rem 0;
-    }
-
-    .section-eyebrow {
-      display: block;
-      font-size: 0.72rem;
-      font-weight: 600;
-      letter-spacing: 0.2em;
-      text-transform: uppercase;
-      color: var(--seal-red);
-      margin-bottom: 0.85rem;
-    }
-
-    .section-heading {
-      font-family: var(--font-serif);
-      font-size: clamp(1.9rem, 3.4vw, 2.75rem);
-      font-weight: 500;
-      line-height: 1.18;
-      color: var(--ink);
-      margin-bottom: 1.2rem;
-    }
-
-    /* ==========================================================
-       ACTIVE PRODUCTION — BROKEN CLOCKS' CEMETERY
-       ========================================================== */
-    .work-spread {
-      display: grid;
-      grid-template-columns: 0.92fr 1.08fr;
-      gap: 4.5rem;
-      align-items: center;
-    }
-
-    .poster-wash {
-      width: 100%;
-      max-width: 400px;
-      margin: 0 auto;
-      will-change: transform;
-      transition: transform 0.25s ease-out;
-    }
-
-    .poster-wash img {
-      width: 100%;
-      height: auto;
-      display: block;
-      object-fit: contain;
-      border-radius: 32px;
-      -webkit-mask-image: radial-gradient(ellipse 86% 88% at 50% 50%, #000 68%, transparent 99%);
-      mask-image: radial-gradient(ellipse 86% 88% at 50% 50%, #000 68%, transparent 99%);
-      transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-
-    .poster-wash:hover img {
-      transform: scale(1.02);
-    }
-
-    .work-copy {
-      display: flex;
-      flex-direction: column;
-      gap: 1.2rem;
-    }
-
-    .work-title {
-      font-family: var(--font-serif);
-      font-size: clamp(2rem, 3.5vw, 3rem);
-      font-weight: 600;
-      line-height: 1.14;
-      color: var(--ink);
-    }
-
-    .work-quote {
-      font-family: var(--font-serif);
-      font-style: italic;
-      font-size: 1.32rem;
-      color: var(--ink-soft);
-    }
-
-    .work-desc {
-      font-size: 0.96rem;
-      color: var(--ink-soft);
-      line-height: 1.8;
-    }
-
-    .meta-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 1.25rem;
-      padding: 0.6rem 0;
-    }
-
-    .meta-grid div span {
-      display: block;
-      font-size: 0.66rem;
-      font-weight: 600;
-      letter-spacing: 0.16em;
-      text-transform: uppercase;
-      color: var(--ink-faint);
-      margin-bottom: 0.15rem;
-    }
-
-    .meta-grid div strong {
-      font-size: 0.9rem;
-      font-weight: 500;
-      color: var(--ink);
-    }
-
-    /* Primary Discord CTA */
-    .discord-btn {
-      align-self: flex-start;
-      margin-top: 0.4rem;
-      padding: 0.9rem 1.95rem;
-      border-radius: 999px;
-      background-color: var(--ink);
-      color: var(--paper);
-      font-size: 0.84rem;
-      font-weight: 500;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      text-decoration: none;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 0.65rem;
-      box-shadow: 0 14px 30px -10px rgba(21, 20, 19, 0.32);
-      transition: transform 0.25s ease, background-color 0.25s ease;
-    }
-
-    .discord-btn:hover {
-      background-color: var(--seal-red);
-      transform: translateY(-2px);
-    }
-
-    /* ==========================================================
-       DEVELOPMENT STORY — FORMAL ACCOUNT OF CONSTRAINTS
-       ========================================================== */
-    .story-intro {
-      max-width: 660px;
-      font-size: 0.98rem;
-      color: var(--ink-soft);
-      margin-bottom: 3.2rem;
-    }
-
-    .journey-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 2rem;
-    }
-
-    .journey-block {
-      background-color: var(--surface-soft);
-      border-radius: 26px;
-      padding: 2rem 2.1rem;
-      display: flex;
-      flex-direction: column;
-      gap: 0.65rem;
-    }
-
-    .journey-index {
-      font-family: var(--font-serif);
-      font-style: italic;
-      font-size: 1.1rem;
-      color: var(--seal-red);
-    }
-
-    .journey-block h3 {
-      font-family: var(--font-serif);
-      font-size: 1.32rem;
-      font-weight: 600;
-      color: var(--ink);
-      line-height: 1.25;
-    }
-
-    .journey-block p {
-      font-size: 0.93rem;
-      color: var(--ink-soft);
-      line-height: 1.75;
-    }
-
-    /* ==========================================================
-       OFFICIAL CHANNELS
-       ========================================================== */
-    .channels-wrap {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.95rem;
-      margin-top: 1.8rem;
-    }
-
-    .channel-pill {
-      padding: 0.95rem 1.55rem;
-      border-radius: 999px;
-      background-color: var(--surface-soft);
-      text-decoration: none;
-      display: inline-flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.85rem;
-      transition: background-color 0.25s ease, transform 0.25s ease;
-    }
-
-    .channel-pill:hover {
-      background-color: var(--surface-hover);
-      transform: translateY(-2px);
-    }
-
-    .channel-pill span {
-      font-size: 0.7rem;
-      font-weight: 600;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: var(--ink-faint);
-    }
-
-    .channel-pill strong {
-      font-size: 0.9rem;
-      font-weight: 500;
-      color: var(--ink);
-    }
-
-    footer {
-      position: relative;
-      z-index: 2;
-      max-width: 1120px;
-      margin: 1rem auto 0;
-      padding: 2.5rem 6vw 4rem;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 0.75rem;
-      font-size: 0.8rem;
-      color: var(--ink-faint);
-    }
-
-    /* Scroll Reveal */
-    .reveal {
-      opacity: 0;
-      transform: translateY(20px);
-      transition: opacity 0.85s cubic-bezier(0.16, 1, 0.3, 1), transform 0.85s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-
-    .reveal.visible {
-      opacity: 1;
-      transform: translateY(0);
-    }
-
-    @keyframes softDrift {
-      0%, 100% { transform: translateY(0px) rotateX(2deg) rotateY(-2deg); }
-      50% { transform: translateY(-8px) rotateX(-2deg) rotateY(2deg); }
-    }
-
-    /* ==========================================================
-       DEDICATED MOBILE PORT (PHONE ERGONOMICS & POSITIONING)
-       ========================================================== */
-    @media (max-width: 768px) {
-      header {
-        padding: 1rem 1.25rem 1.4rem;
-        flex-direction: column;
-        align-items: center;
-        gap: 0.7rem;
-        background: linear-gradient(to bottom, var(--paper) 78%, rgba(249, 248, 245, 0) 100%);
-      }
-
-      .nav-brand {
-        gap: 0.65rem;
-      }
-
-      .nav-logo {
-        width: 30px;
-        height: 30px;
-      }
-
-      .nav-title {
-        font-size: 0.98rem;
-      }
-
-      .nav-links {
-        width: 100%;
-        justify-content: center;
-        gap: 1.5rem;
-      }
-
-      .nav-links a {
-        font-size: 0.76rem;
-        padding: 0.2rem 0;
-      }
-
-      main {
-        padding: 0 1.35rem;
-      }
-
-      /* Mobile Hero: Comfortable vertical rhythm without awkward giant gap */
-      .hero {
-        min-height: auto;
-        padding: 8.2rem 0 3.5rem;
-      }
-
-      .card-stage {
-        margin-bottom: 2rem;
-      }
-
-      .ink-3d-card {
-        width: 280px;
-        border-radius: 24px;
-        padding: 1.15rem 1.35rem;
-        animation: mobileFloat 6.5s ease-in-out infinite;
-      }
-
-      .hero-title {
-        font-size: 2rem;
-        line-height: 1.2;
-      }
-
-      .hero-sub {
-        font-size: 0.94rem;
-        line-height: 1.7;
-      }
-
-      .story-section {
-        padding: 3.75rem 0;
-      }
-
-      /* Mobile Production Layout: Poster centered cleanly, text left-aligned for reading */
-      .work-spread {
-        grid-template-columns: 1fr;
-        gap: 2.2rem;
-      }
-
-      .poster-wash {
-        max-width: 290px;
-      }
-
-      .poster-wash img {
-        border-radius: 26px;
-      }
-
-      .work-copy {
-        gap: 1rem;
-      }
-
-      .work-title {
-        font-size: 1.95rem;
-      }
-
-      .work-quote {
-        font-size: 1.18rem;
-      }
-
-      /* 2-Column Spec Grid on Phone (clean alignment, zero cramped text) */
-      .meta-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 1rem 1.25rem;
-        padding: 0.5rem 0;
-      }
-
-      /* Full-Width Thumb-Friendly Discord CTA */
-      .discord-btn {
-        width: 100%;
-        padding: 1rem 1.5rem;
-        margin-top: 0.6rem;
-      }
-
-      /* Mobile Story Cards: Stacked cleanly with balanced padding */
-      .story-intro {
-        font-size: 0.94rem;
-        margin-bottom: 2rem;
-      }
-
-      .journey-grid {
-        grid-template-columns: 1fr;
-        gap: 1.15rem;
-      }
-
-      .journey-block {
-        border-radius: 22px;
-        padding: 1.5rem 1.45rem;
-      }
-
-      .journey-block h3 {
-        font-size: 1.2rem;
-      }
-
-      /* Mobile Channels: Clean full-width tap rows instead of uneven pills */
-      .channels-wrap {
-        flex-direction: column;
-        gap: 0.7rem;
-      }
-
-      .channel-pill {
-        width: 100%;
-        border-radius: 18px;
-        padding: 1rem 1.25rem;
-      }
-
-      .channel-pill strong {
-        font-size: 0.86rem;
-        text-align: right;
-        word-break: break-word;
-      }
-
-      footer {
-        padding: 2rem 1.35rem 3.5rem;
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 0.4rem;
-      }
-    }
-
-    @keyframes mobileFloat {
-      0%, 100% { transform: translateY(0px); }
-      50% { transform: translateY(-6px); }
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Afterflash Interactive</title>
+<link rel="icon" href="https://i.ibb.co/Z6kN6SvF/AFTERFLASH-20261126-083235-0000.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#0c0c10;--ink2:#4b4d57;--red:#c8321f;--glass:rgba(255,255,255,.62);--sh:0 14px 50px rgba(18,20,30,.09);--head:'Sora','Segoe UI',system-ui,sans-serif;--body:'Manrope','Segoe UI',system-ui,sans-serif}
+*{box-sizing:border-box}
+html{background:#fff;scroll-behavior:smooth}
+body{margin:0;background:#fff;color:var(--ink);font:400 1.05rem/1.7 var(--body);position:relative;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+#dragon{position:absolute;left:0;top:0;width:100%;z-index:1;pointer-events:none}
+main,footer{position:relative;z-index:2}
+.mist{position:absolute;left:var(--x);top:var(--y);width:var(--s);aspect-ratio:1;border-radius:50%;background:radial-gradient(closest-side,rgba(40,46,66,.09),transparent);filter:blur(30px);transform:translate(-50%,calc(var(--sy,0)*var(--p,.1)*-1px));pointer-events:none;z-index:0}
+.wrap{max-width:1120px;margin:auto;padding:0 clamp(16px,5vw,48px);position:relative}
+.glass{background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);box-shadow:var(--sh),inset 0 1px 0 rgba(255,255,255,.9);border-radius:32px}
+nav{position:fixed;z-index:9;top:calc(env(safe-area-inset-top,0px) + 12px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:clamp(8px,2.5vw,26px);padding:8px 10px 8px 12px;border-radius:999px;max-width:calc(100% - 20px);white-space:nowrap}
+nav img{width:30px;height:30px;border-radius:50%;object-fit:cover}
+nav .n{font:600 .92rem var(--head);letter-spacing:-.01em}
+nav .l{display:flex;gap:2px}
+nav .l a{padding:8px clamp(8px,2vw,16px);border-radius:999px;font-size:.88rem;font-weight:500;color:var(--ink2);transition:background .4s,color .4s}
+nav .l a:hover,nav .l a:focus-visible{background:rgba(12,12,16,.07);color:var(--ink);outline:none}
+.hero{min-height:100svh;display:grid;align-items:center;padding:120px 0 70px}
+.hero .wrap{display:grid;grid-template-columns:1.3fr .7fr;gap:clamp(20px,4vw,48px);align-items:center}
+.hp{padding:clamp(26px,5vw,56px)}
+.pill{display:inline-block;padding:6px 16px;border-radius:999px;background:rgba(12,12,16,.06);font-size:.85rem;font-weight:500;color:var(--ink2);margin-bottom:22px}
+h1{font:700 clamp(2.7rem,8.4vw,6.6rem)/.92 var(--head);letter-spacing:-.045em;margin:0 0 .4em}
+h1 span{display:block;font-weight:300}
+.hp p{margin:0;max-width:31rem;color:var(--ink2);font-size:1.12rem}
+.studio{position:relative;aspect-ratio:1;width:min(100%,360px);margin-left:auto;padding:22px;display:grid;place-items:center}
+.studio img{width:66%;height:66%;object-fit:contain;border-radius:24px}
+.studio span{position:absolute;font-size:.72rem;font-weight:600;letter-spacing:.14em;color:var(--ink2)}
+.studio .a{top:20px;left:24px}.studio .b{top:20px;right:24px}
+.studio .c{bottom:20px;left:0;right:0;text-align:center;font:600 .98rem var(--head);letter-spacing:-.01em;color:var(--ink)}
+.sec{padding:clamp(60px,9vw,120px) 0;position:relative}
+.lab{font:600 .85rem var(--body);letter-spacing:.14em;color:var(--red);margin:0 0 14px}
+h2{font:700 clamp(2.1rem,5.6vw,4.2rem)/1 var(--head);letter-spacing:-.04em;margin:0 0 .45em}
+.proj{display:grid;grid-template-columns:1.05fr .95fr;gap:clamp(18px,3vw,36px);align-items:center}
+.pp{padding:clamp(26px,4.5vw,52px)}
+blockquote{margin:0 0 1.1em;font:300 clamp(1.3rem,2.8vw,1.85rem)/1.3 var(--head);letter-spacing:-.02em}
+.pp p{color:var(--ink2);margin:0 0 1.4em}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 1.8em}
+.chips div{padding:10px 18px;border-radius:999px;background:rgba(255,255,255,.7);box-shadow:0 4px 18px rgba(18,20,30,.07),inset 0 1px 0 #fff;font-weight:600;font-size:.95rem}
+.chips small{display:block;font-size:.7rem;font-weight:500;letter-spacing:.1em;color:var(--ink2);line-height:1.2}
+.btn{position:relative;display:inline-flex;align-items:center;gap:12px;padding:16px 34px;border-radius:999px;font:600 1rem var(--head);color:#fff;background:linear-gradient(135deg,rgba(14,14,20,.92),rgba(52,54,68,.84));-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 12px 34px rgba(12,12,20,.3),inset 0 1px 0 rgba(255,255,255,.35);transition:transform .5s cubic-bezier(.2,.8,.2,1),box-shadow .5s}
+.btn::after{content:"";width:9px;height:9px;border-radius:50%;background:var(--red);box-shadow:0 0 12px var(--red)}
+.btn:hover,.btn:focus-visible{transform:translateY(-4px) scale(1.03);box-shadow:0 20px 44px rgba(12,12,20,.34),inset 0 1px 0 rgba(255,255,255,.45);outline:none}
+.poster{border-radius:30px;overflow:hidden;box-shadow:0 30px 70px rgba(12,14,24,.22);transform:rotate(1.4deg);transition:transform .8s cubic-bezier(.2,.8,.2,1)}
+.poster:hover{transform:rotate(0) scale(1.02)}
+.poster img{display:block;width:100%;height:auto;min-height:200px;object-fit:cover}
+.di{padding:clamp(24px,4vw,44px);margin-bottom:24px;max-width:46rem}
+.di p{margin:0;color:var(--ink2)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(14px,2.5vw,24px)}
+.card{padding:clamp(24px,3.5vw,38px);position:relative;overflow:hidden;transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+.card:hover{transform:translateY(-6px)}
+.card em{position:absolute;right:20px;top:2px;font:700 5.4rem/1 var(--head);font-style:normal;letter-spacing:-.05em;color:rgba(12,12,16,.05)}
+.card h3{font:600 1.35rem/1.2 var(--head);letter-spacing:-.025em;margin:0 0 .6em;position:relative}
+.card p{margin:0;color:var(--ink2);font-size:1rem;position:relative}
+.links{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(12px,2vw,20px)}
+.links a{padding:24px 26px;display:block;transition:transform .5s cubic-bezier(.2,.8,.2,1),background .5s;min-width:0}
+.links a:hover,.links a:focus-visible{transform:translateY(-6px);background:rgba(255,255,255,.88);outline:none}
+.links small{display:block;font-size:.76rem;font-weight:600;letter-spacing:.12em;color:var(--red)}
+.links b{display:block;font:600 1.02rem/1.35 var(--head);letter-spacing:-.02em;margin-top:6px;overflow-wrap:anywhere}
+footer{padding:30px 0 50px}
+footer .glass{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;padding:22px 30px;border-radius:999px;font-size:.92rem;color:var(--ink2)}
+footer b{font-family:var(--head);color:var(--ink)}
+.rv{opacity:0;filter:blur(10px);transform:translateY(24px);transition:opacity 1.3s,filter 1.3s,transform 1.3s cubic-bezier(.2,.8,.2,1)}
+.rv.in{opacity:1;filter:none;transform:none}
+.drop{position:fixed;z-index:8;pointer-events:none;border-radius:50%;background:radial-gradient(closest-side,rgba(12,12,16,.3),transparent);filter:blur(5px);transform:translate(-50%,-50%) scale(.3);opacity:0;animation:dr 2s ease-out forwards}
+@keyframes dr{15%{opacity:1}to{transform:translate(-50%,-50%) scale(2.3);opacity:0}}
+@media (max-width:860px){.hero .wrap,.proj{grid-template-columns:1fr}.studio{margin:0 auto;width:min(100%,300px)}.links{grid-template-columns:1fr 1fr}.proj .poster{order:-1}}
+@media (max-width:600px){.grid,.links{grid-template-columns:1fr}nav .n{display:none}.hero{padding-top:100px}footer .glass{border-radius:28px;flex-direction:column}}
+@media (prefers-reduced-motion:reduce){.rv{transition:none;opacity:1;filter:none;transform:none}.drop{display:none}html{scroll-behavior:auto}}
+</style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<filter id="ink" x="-15%" y="-5%" width="130%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="11" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="15"/><feGaussianBlur stdDeviation=".6"/></filter>
+</defs></svg>
 
-  <!-- Active CPUParticles2D-Style Black Ink Smoke Canvas -->
-  <canvas id="inkParticles"></canvas>
-  <div class="paper-grain"></div>
+<svg id="dragon" aria-hidden="true"><g filter="url(#ink)" fill="#0c0c10" stroke="#0c0c10">
+<g id="spl" stroke="none"></g>
+<g id="spk" stroke="none"></g>
+<g id="body" stroke-linecap="round"></g>
+<g id="hl" stroke="#fff" stroke-linecap="round" fill="none"></g>
+<g id="legs"></g>
+<g id="head" stroke="none">
+<path d="M-8-26C24-38 66-34 98-20c14 6 24 12 30 20-14 0-24 2-34 6C60 8 20 10-10 8Z"/>
+<path d="M-6 12C30 16 70 22 102 24c12 0 20-4 26-8-12 18-48 28-92 24Z"/>
+<path d="M-6-26C-40-70-90-60-150-92M-4-12C-44-40-96-24-160-44M-6 4C-48-4-100 18-150 10M-6 18C-40 20-90 44-136 40" fill="none" stroke="#0c0c10" stroke-width="7" stroke-linecap="round"/>
+<path d="M12-30C22-70 56-96 108-106M52-74C62-96 84-108 112-118M28-32C44-62 72-78 120-84" fill="none" stroke="#0c0c10" stroke-width="7" stroke-linecap="round"/>
+<path d="M126-4C168-30 186 14 240-8M122 10C164 36 184-2 232 20" fill="none" stroke="#0c0c10" stroke-width="2.6" stroke-linecap="round"/>
+<path d="M98 6l5 15 5-15zM112 8l4 12 4-12z" fill="#fff"/>
+<path d="M60-20q12-10 28-3-12 12-28 3z" fill="#fff"/>
+<circle cx="76" cy="-20" r="4.2" fill="#c8321f"/>
+<path d="M54-30C66-38 84-36 98-28" fill="none" stroke="#0c0c10" stroke-width="5" stroke-linecap="round"/>
+</g></g></svg>
 
-  <!-- Borderless Header -->
-  <header>
-    <a href="#" class="nav-brand">
-      <div class="nav-logo">
-        <img 
-          src="https://i.ibb.co/Z6kN6SvF/AFTERFLASH-20261126-083235-0000.png" 
-          alt="Afterflash Interactive Mark" 
-        />
-      </div>
-      <span class="nav-title">Afterflash Interactive</span>
-    </a>
+<nav class="glass"><img src="https://i.ibb.co/Z6kN6SvF/AFTERFLASH-20261126-083235-0000.png" alt="" onerror="this.remove()"><span class="n">Afterflash</span><div class="l"><a href="#project">Project</a><a href="#development">Development</a><a href="#channels">Channels</a></div></nav>
 
-    <nav class="nav-links">
-      <a href="#work">Project</a>
-      <a href="#story">Development</a>
-      <a href="#channels">Channels</a>
-    </nav>
-  </header>
+<main>
+<section class="hero">
+<i class="mist" style="--x:18%;--y:30%;--s:60vw;--p:.12"></i><i class="mist" style="--x:88%;--y:75%;--s:45vw;--p:.2"></i>
+<div class="wrap">
+<div class="hp glass rv">
+<span class="pill">Independent Solo Studio</span>
+<h1>Afterflash <span>Interactive</span></h1>
+<p>An independent solo game studio building first-person psychological thrillers in Godot 4 and Blender.</p>
+</div>
+<div class="studio glass rv" aria-label="Afterflash Interactive studio mark">
+<span class="a">EST. 2026</span><span class="b">STUDIO MARK</span>
+<img src="https://i.ibb.co/Z6kN6SvF/AFTERFLASH-20261126-083235-0000.png" alt="Afterflash Interactive logo">
+<span class="c">Afterflash Interactive</span>
+</div>
+</div>
+</section>
 
-  <main>
-    <!-- Opening Stage -->
-    <section class="hero">
-      <div class="card-stage">
-        <div class="ink-3d-card" id="studioCard" aria-label="Afterflash Interactive Studio Mark">
-          <div class="card-top">
-            <span>EST. 2026</span>
-            <span>STUDIO MARK</span>
-          </div>
-          <img 
-            class="card-logo"
-            src="https://i.ibb.co/Z6kN6SvF/AFTERFLASH-20261126-083235-0000.png" 
-            alt="Afterflash Interactive Logo" 
-          />
-          <div class="card-bottom">Afterflash Interactive</div>
-        </div>
-      </div>
+<section class="sec" id="project">
+<i class="mist" style="--x:75%;--y:45%;--s:55vw;--p:.15"></i>
+<div class="wrap proj">
+<div class="pp glass rv">
+<p class="lab">CURRENT PROJECT</p>
+<h2>Broken Clocks’ Cemetery</h2>
+<blockquote>“1923. Every clock stopped at 11:38 AM.”</blockquote>
+<p>A first-person psychological siege thriller set inside a barricaded Taishō-era police station. Locked in while unrest gathers outside, you survive by watching closely, rationing what little you have, and uncovering what happened at 11:38.</p>
+<div class="chips"><div><small>GENRE</small>Psychological Thriller</div><div><small>PERSPECTIVE</small>First-Person</div><div><small>PLATFORMS</small>PC &amp; Mobile</div></div>
+<a class="btn" href="https://discord.gg/RuTjE2tjEw" target="_blank" rel="noopener">Join Discord</a>
+</div>
+<div class="poster rv"><img src="https://i.ibb.co/mVXhRVRb/AN-AFTERFLASH-INTERACTIVE-PRODUCUT-20261126-102302-0000.png" alt="Key art for Broken Clocks’ Cemetery"></div>
+</div>
+</section>
 
-      <span class="hero-tag">Independent Solo Studio</span>
-      <h1 class="hero-title">Afterflash Interactive</h1>
-      <p class="hero-sub">
-        An independent solo game studio developing first-person psychological thrillers in Godot 4 and Blender.
-      </p>
-    </section>
+<section class="sec" id="development">
+<i class="mist" style="--x:12%;--y:30%;--s:50vw;--p:.1"></i><i class="mist" style="--x:85%;--y:80%;--s:55vw;--p:.18"></i>
+<div class="wrap">
+<div class="di glass rv"><p class="lab">DEVELOPMENT RECORD</p><h2>Constraints &amp; Process</h2>
+<p>Afterflash Interactive is a zero-budget solo project. No funding and no studio infrastructure: hardware limits, software restrictions and repeated scope corrections have shaped every decision.</p></div>
+<div class="grid">
+<div class="card glass rv"><em>01</em><h3>Hardware Ceilings</h3><p>3D modeling and asset prep run on an older Intel i5-3470 desktop with integrated HD 2500 graphics. Modern OpenGL isn’t supported there, so modeling is locked to Blender 2.79b, while scene assembly and testing happen on an iPad under Godot 4’s Compatibility renderer.</p></div>
+<div class="card glass rv"><em>02</em><h3>Software &amp; File Limits</h3><p>Building on mobile tools meant strict cumulative text-file limits and paywall thresholds. Scenes that went over the size caps stalled early builds until the workflow was rebuilt around instanced placeholders, stripped metadata and decimated low-poly meshes.</p></div>
+<div class="card glass rv"><em>03</em><h3>Scrapped Prototypes</h3><p>A 3D racing prototype, a 2D platformer, a 2.5D side-scroller and an over-scoped third-person build were all discarded after rigging bottlenecks, mobile performance drops and unmanageable scene counts. Narrowing to a single barricaded station made finishing alone possible.</p></div>
+<div class="card glass rv"><em>04</em><h3>Manual Production</h3><p>With no budget for paid asset packs or contractors, every environment, shader and script is made by hand, along with original audio arranged on mobile instruments. The studio keeps full ownership, and nothing depends on generative AI.</p></div>
+</div></div>
+</section>
 
-    <!-- Active Production -->
-    <section id="work" class="story-section">
-      <div class="work-spread">
-        <div class="poster-wash reveal" id="parallaxPoster">
-          <img 
-            src="https://i.ibb.co/mVXhRVRb/AN-AFTERFLASH-INTERACTIVE-PRODUCUT-20261126-102302-0000.png" 
-            alt="Broken Clocks' Cemetery Key Art" 
-          />
-        </div>
+<section class="sec" id="channels">
+<i class="mist" style="--x:50%;--y:50%;--s:70vw;--p:.12"></i>
+<div class="wrap">
+<div class="di glass rv"><p class="lab">CHANNELS</p><h2 style="margin:0">Official Links</h2></div>
+<div class="links">
+<a class="glass rv" href="https://discord.gg/RuTjE2tjEw" target="_blank" rel="noopener"><small>DISCORD</small><b>Join Community</b></a>
+<a class="glass rv" href="https://afterflash-interactive.itch.io" target="_blank" rel="noopener"><small>ITCH.IO</small><b>afterflash-interactive.itch.io</b></a>
+<a class="glass rv" href="https://www.youtube.com/@AfterflashInteractive" target="_blank" rel="noopener"><small>YOUTUBE</small><b>@AfterflashInteractive</b></a>
+<a class="glass rv" href="https://www.instagram.com/afterflash_interactive" target="_blank" rel="noopener"><small>INSTAGRAM</small><b>@afterflash_interactive</b></a>
+<a class="glass rv" href="https://x.com/AfterflashGames" target="_blank" rel="noopener"><small>X</small><b>@AfterflashGames</b></a>
+<a class="glass rv" href="mailto:afterflashinteractive@gmail.com"><small>EMAIL</small><b>afterflashinteractive@gmail.com</b></a>
+</div></div>
+</section>
+</main>
 
-        <div class="work-copy reveal">
-          <span class="section-eyebrow">Current Project</span>
-          <h2 class="work-title">Broken Clocks' Cemetery</h2>
-          <p class="work-quote">“1923. Every clock stopped at 11:38 AM.”</p>
+<footer><div class="wrap"><div class="glass"><span>© 2026 Afterflash Interactive. All Rights Reserved.</span><b>Kryn Joint Labs</b></div></div></footer>
 
-          <p class="work-desc">
-            A first-person psychological siege thriller set inside a barricaded Taishō-era police station. Isolated behind locked doors as unrest gathers outside, survival depends on observation, resource management, and uncovering what occurred at 11:38.
-          </p>
-
-          <div class="meta-grid">
-            <div>
-              <span>Genre</span>
-              <strong>Psychological Thriller</strong>
-            </div>
-            <div>
-              <span>Perspective</span>
-              <strong>First-Person</strong>
-            </div>
-            <div>
-              <span>Platforms</span>
-              <strong>PC &amp; Mobile</strong>
-            </div>
-          </div>
-
-          <a href="https://discord.gg/RuTjE2tjEw" target="_blank" rel="noopener" class="discord-btn">
-            Join Discord &rarr;
-          </a>
-        </div>
-      </div>
-    </section>
-
-    <!-- Formal Development Story & Constraints -->
-    <section id="story" class="story-section">
-      <div class="reveal">
-        <span class="section-eyebrow">Development Record</span>
-        <h2 class="section-heading">Constraints &amp; Process</h2>
-        <p class="story-intro">
-          Afterflash Interactive operates as a zero-budget solo project. Production has been shaped directly by hardware limits, software restrictions, and iterative scope corrections rather than external funding or studio infrastructure.
-        </p>
-      </div>
-
-      <div class="journey-grid reveal">
-        <article class="journey-block">
-          <span class="journey-index">01</span>
-          <h3>Hardware Ceilings</h3>
-          <p>
-            3D modeling and asset preparation run on an older Intel i5-3470 desktop using integrated HD 2500 graphics. Because modern OpenGL versions are unsupported on this hardware, modeling is locked to Blender 2.79b, while scene assembly and testing are split onto an iPad under Godot 4’s Compatibility renderer.
-          </p>
-        </article>
-
-        <article class="journey-block">
-          <span class="journey-index">02</span>
-          <h3>Software &amp; File Limits</h3>
-          <p>
-            Developing on mobile tools introduced strict cumulative text-file limits and paywall thresholds. Exceeding scene size caps stalled early builds until workflows were restructured around instanced placeholders, stripped metadata, and decimated low-poly meshes.
-          </p>
-        </article>
-
-        <article class="journey-block">
-          <span class="journey-index">03</span>
-          <h3>Scrapped Prototypes</h3>
-          <p>
-            Several early concepts—including a 3D racing prototype, a 2D platformer, a 2.5D side-scroller, and an over-scoped third-person build—were discarded after hitting rigging bottlenecks, mobile performance drops, and unmanageable scene counts. Narrowing to a single barricaded station made solo completion viable.
-          </p>
-        </article>
-
-        <article class="journey-block">
-          <span class="journey-index">04</span>
-          <h3>Manual Production</h3>
-          <p>
-            With no budget for paid asset packs or external contractors, all environment geometry, shaders, scripts, and original audio tracks (arranged using mobile instruments) are produced manually to maintain full ownership and avoid generative AI dependencies.
-          </p>
-        </article>
-      </div>
-    </section>
-
-    <!-- Official Channels -->
-    <section id="channels" class="story-section">
-      <div class="reveal">
-        <span class="section-eyebrow">Channels</span>
-        <h2 class="section-heading">Official Links</h2>
-      </div>
-
-      <div class="channels-wrap reveal">
-        <a href="https://discord.gg/RuTjE2tjEw" target="_blank" rel="noopener" class="channel-pill">
-          <span>Discord</span>
-          <strong>Join Community &nearr;</strong>
-        </a>
-
-        <a href="https://afterflash-interactive.itch.io" target="_blank" rel="noopener" class="channel-pill">
-          <span>itch.io</span>
-          <strong>afterflash-interactive.itch.io &nearr;</strong>
-        </a>
-
-        <a href="https://www.youtube.com/@AfterflashInteractive" target="_blank" rel="noopener" class="channel-pill">
-          <span>YouTube</span>
-          <strong>@AfterflashInteractive &nearr;</strong>
-        </a>
-
-        <a href="https://www.instagram.com/afterflash_interactive" target="_blank" rel="noopener" class="channel-pill">
-          <span>Instagram</span>
-          <strong>@afterflash_interactive &nearr;</strong>
-        </a>
-
-        <a href="https://x.com/AfterflashGames" target="_blank" rel="noopener" class="channel-pill">
-          <span>X</span>
-          <strong>@AfterflashGames &nearr;</strong>
-        </a>
-
-        <a href="mailto:afterflashinteractive@gmail.com" class="channel-pill">
-          <span>Email</span>
-          <strong>afterflashinteractive@gmail.com &nearr;</strong>
-        </a>
-      </div>
-    </section>
-  </main>
-
-  <footer>
-    <span>&copy; 2026 Afterflash Interactive. All Rights Reserved.</span>
-    <span>Kryn Joint Labs</span>
-  </footer>
-
-  <script>
-    // =========================================================================
-    // 1. CPUPARTICLES2D-STYLE BLACK INK SMOKE ENGINE (MOBILE-SAFE)
-    // =========================================================================
-    const canvas = document.getElementById('inkParticles');
-    const ctx = canvas.getContext('2d');
-    let W = 0;
-    let H = 0;
-    let isMobile = window.innerWidth <= 768;
-
-    function resize() {
-      W = canvas.width = window.innerWidth;
-      H = canvas.height = window.innerHeight;
-      isMobile = W <= 768;
-    }
-    window.addEventListener('resize', resize);
-    resize();
-
-    function createInkSprite(seed) {
-      const size = 260;
-      const off = document.createElement('canvas');
-      off.width = off.height = size;
-      const c = off.getContext('2d');
-      const cx = size / 2;
-      const cy = size / 2;
-
-      for (let i = 0; i < 15; i++) {
-        const angle = (Math.PI * 2 * i) / 15 + (Math.sin(seed * 13 + i) * 0.5);
-        const dist = 10 + Math.abs(Math.sin(seed * 7 + i * 2.3)) * 48;
-        const r = 30 + Math.abs(Math.cos(seed * 5 + i * 1.7)) * 52;
-        const x = cx + Math.cos(angle) * dist;
-        const y = cy + Math.sin(angle) * dist;
-
-        const g = c.createRadialGradient(x, y, r * 0.05, x, y, r);
-        g.addColorStop(0, 'rgba(16, 15, 15, 0.2)');
-        g.addColorStop(0.55, 'rgba(20, 19, 18, 0.08)');
-        g.addColorStop(1, 'rgba(20, 19, 18, 0)');
-        c.fillStyle = g;
-        c.beginPath();
-        c.arc(x, y, r, 0, Math.PI * 2);
-        c.fill();
-      }
-
-      for (let j = 0; j < 14; j++) {
-        const a = Math.sin(seed * 19 + j * 4.1) * Math.PI * 2;
-        const d = 52 + Math.abs(Math.cos(seed * 11 + j * 3.3)) * 62;
-        const dr = 2 + Math.abs(Math.sin(seed * 3 + j)) * 8;
-        const dx = cx + Math.cos(a) * d;
-        const dy = cy + Math.sin(a) * d;
-
-        const dg = c.createRadialGradient(dx, dy, 0, dx, dy, dr);
-        dg.addColorStop(0, 'rgba(16, 15, 15, 0.24)');
-        dg.addColorStop(1, 'rgba(16, 15, 15, 0)');
-        c.fillStyle = dg;
-        c.beginPath();
-        c.arc(dx, dy, dr, 0, Math.PI * 2);
-        c.fill();
-      }
-
-      return off;
-    }
-
-    const inkSprites = [
-      createInkSprite(1.3),
-      createInkSprite(2.7),
-      createInkSprite(4.9),
-      createInkSprite(7.2)
-    ];
-
-    class InkParticle {
-      constructor(options = {}) {
-        this.sprite = inkSprites[Math.floor(Math.random() * inkSprites.length)];
-        this.x = options.x ?? Math.random() * W;
-        this.y = options.y ?? Math.random() * H;
-        this.vx = options.vx ?? (Math.random() - 0.5) * 0.22;
-        this.vy = options.vy ?? -(0.16 + Math.random() * 0.32);
-        const scaleFactor = isMobile ? 0.65 : 1;
-        this.baseSize = (options.baseSize ?? (180 + Math.random() * 220)) * scaleFactor;
-        this.rotation = Math.random() * Math.PI * 2;
-        this.rotSpeed = (Math.random() - 0.5) * 0.002;
-        this.lifetime = options.lifetime ?? (4.5 + Math.random() * 3.0);
-        this.age = options.initialAge ?? 0;
-        this.peakAlpha = options.peakAlpha ?? (0.24 + Math.random() * 0.18);
-        this.ambient = options.ambient ?? false;
-      }
-
-      update(dt) {
-        this.age += dt;
-        const t = this.age / this.lifetime;
-        this.rotation += this.rotSpeed;
-        this.x += this.vx + Math.sin(this.age * 0.9 + this.rotation) * 0.25;
-        this.y += this.vy;
-
-        if (t >= 1) {
-          if (this.ambient) {
-            this.x = Math.random() * W;
-            this.y = H * 0.15 + Math.random() * H * 0.85;
-            this.age = 0;
-            this.rotation = Math.random() * Math.PI * 2;
-            this.sprite = inkSprites[Math.floor(Math.random() * inkSprites.length)];
-            return true;
-          }
-          return false;
-        }
-        return true;
-      }
-
-      draw() {
-        const t = Math.min(Math.max(this.age / this.lifetime, 0), 1);
-
-        let scale;
-        if (t < 0.18) {
-          const p = t / 0.18;
-          scale = 0.3 + (1 - Math.pow(1 - p, 3)) * 0.7;
-        } else {
-          const p = (t - 0.18) / 0.82;
-          scale = 1.0 + p * 0.26;
-        }
-
-        let alpha;
-        if (t < 0.16) {
-          alpha = (t / 0.16) * this.peakAlpha;
-        } else {
-          const p = (t - 0.16) / 0.84;
-          alpha = Math.pow(1 - p, 1.8) * this.peakAlpha;
-        }
-
-        if (alpha <= 0.002) return;
-
-        const drawSize = this.baseSize * scale;
-        ctx.save();
-        ctx.globalAlpha = alpha;
-        ctx.translate(this.x, this.y);
-        ctx.rotate(this.rotation);
-        ctx.drawImage(this.sprite, -drawSize / 2, -drawSize / 2, drawSize, drawSize);
-        ctx.restore();
-      }
-    }
-
-    const particles = [];
-    const initialCount = isMobile ? 8 : 14;
-    for (let i = 0; i < initialCount; i++) {
-      particles.push(new InkParticle({
-        ambient: true,
-        initialAge: Math.random() * 5.0,
-        lifetime: 5.0 + Math.random() * 3.5,
-        peakAlpha: 0.2 + Math.random() * 0.14
-      }));
-    }
-
-    let lastScrollY = window.scrollY;
-    let lastScrollEmit = 0;
-    window.addEventListener('scroll', () => {
-      const currentY = window.scrollY;
-      const delta = currentY - lastScrollY;
-      lastScrollY = currentY;
-
-      const maxParticles = isMobile ? 24 : 44;
-      const emitCooldown = isMobile ? 130 : 80;
-      const now = performance.now();
-
-      if (Math.abs(delta) > 5 && now - lastScrollEmit > emitCooldown && particles.length < maxParticles) {
-        lastScrollEmit = now;
-        const onLeft = Math.random() < 0.5;
-        const marginZone = isMobile ? 0.22 : 0.34;
-        const spawnX = onLeft
-          ? Math.random() * (W * marginZone)
-          : W - Math.random() * (W * marginZone);
-        const spawnY = Math.random() * H;
-
-        particles.push(new InkParticle({
-          x: spawnX,
-          y: spawnY,
-          vx: (onLeft ? 0.22 : -0.22) + (Math.random() - 0.5) * 0.25,
-          vy: delta > 0 ? -(0.55 + Math.random() * 0.65) : (0.35 + Math.random() * 0.45),
-          baseSize: 185 + Math.random() * 190,
-          lifetime: 3.6 + Math.random() * 2.0,
-          peakAlpha: 0.26 + Math.random() * 0.16,
-          ambient: false
-        }));
-      }
-    }, { passive: true });
-
-    let prevTime = performance.now();
-    function loop(now) {
-      const dt = Math.min((now - prevTime) / 1000, 0.05);
-      prevTime = now;
-
-      ctx.clearRect(0, 0, W, H);
-      for (let i = particles.length - 1; i >= 0; i--) {
-        if (!particles[i].update(dt)) {
-          particles.splice(i, 1);
-        } else {
-          particles[i].draw();
-        }
-      }
-      requestAnimationFrame(loop);
-    }
-    requestAnimationFrame(loop);
-
-    // =========================================================================
-    // 2. SCROLL REVEAL & DESKTOP-ONLY 3D TILT / PARALLAX
-    // =========================================================================
-    const revealEls = document.querySelectorAll('.reveal');
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) entry.target.classList.add('visible');
-      });
-    }, { threshold: 0.1 });
-    revealEls.forEach((el) => observer.observe(el));
-
-    const studioCard = document.getElementById('studioCard');
-    window.addEventListener('mousemove', (e) => {
-      if (!studioCard || isMobile) return;
-      const xRatio = (e.clientX / window.innerWidth - 0.5) * 2;
-      const yRatio = (e.clientY / window.innerHeight - 0.5) * 2;
-      studioCard.style.animation = 'none';
-      studioCard.style.transform = `rotateX(${-yRatio * 6}deg) rotateY(${xRatio * 8}deg)`;
-    }, { passive: true });
-
-    document.addEventListener('mouseleave', () => {
-      if (studioCard && !isMobile) {
-        studioCard.style.animation = 'softDrift 7.5s ease-in-out infinite';
-      }
-    });
-
-    const poster = document.getElementById('parallaxPoster');
-    window.addEventListener('scroll', () => {
-      if (!poster || isMobile) return;
-      const rect = poster.getBoundingClientRect();
-      const offset = (rect.top + rect.height / 2 - window.innerHeight / 2) * -0.028;
-      poster.style.transform = `translateY(${offset}px)`;
-    }, { passive: true });
-  </script>
+<script>
+(function(){
+var NS='http://www.w3.org/2000/svg',$=function(i){return document.getElementById(i)},svg=$('dragon'),bodyG=$('body'),hlG=$('hl'),spkG=$('spk'),splG=$('spl'),legs=$('legs'),head=$('head'),root=document.documentElement;
+var W,H,D,step,hs,bw,cur=0,tgt=0,raf=0,first=true,M=110,B=[],Hh=[],S=[],Sp=[],Lg=[],LD=[.17,.4,.66],seeds=[];
+for(var i=0;i<18;i++)seeds.push([Math.random(),Math.random(),Math.random()]);
+function X(y){return W/2+W*.3*Math.sin(y/(W*.2)+.6)*(.8+.2*Math.sin(y/(W*1.1)))}
+function ang(y){return Math.atan2(2,X(y+1)-X(y-1))*180/Math.PI}
+function mk(n,a,p){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);p.appendChild(e);return e}
+function build(){
+var dh=Math.max(root.scrollHeight,innerHeight),dw=innerWidth;
+W=dw<700?520:1000;H=W*dh/dw;D=W*1.15;step=D/M;hs=.75+.75*(W/1000);bw=.62+.38*(W/1000);
+svg.setAttribute('viewBox','0 0 '+W+' '+H);svg.style.height=dh+'px';svg.setAttribute('preserveAspectRatio','xMidYMin meet');
+[bodyG,hlG,spkG,splG,legs].forEach(function(g){g.textContent=''});B=[];Hh=[];S=[];Sp=[];Lg=[];
+for(var k=0;k<M;k++){B.push(mk('line',{},bodyG));Hh.push(mk('line',{},hlG));if(k%3==0)S.push(mk('path',{},spkG))}
+seeds.forEach(function(){Sp.push(mk('circle',{},splG))});
+LD.forEach(function(){var g=mk('g',{'stroke-width':8,'stroke-linecap':'round',fill:'none'},legs);
+mk('path',{d:'M0 0C-4 26 20 40-8 70C-14 78-20 74-26 82M-8 70l-16 14M-8 70l-2 20M-8 70l14 10'},g);
+mk('path',{d:'M0 0C-4-26 20-40-8-70C-14-78-20-74-26-82M-8-70l-16-14M-8-70l-2-20M-8-70l14-10'},g);Lg.push(g)});
+tgt=(scrollY+innerHeight*.55)/dh*H;cur=first?-D*.25:tgt;first=false;draw();if(!raf)raf=requestAnimationFrame(loop)}
+function draw(){
+var t=cur,k,f,w,y0,y1,ax,bx,tx,ty,l,ux,uy,nx,ny,o,j=0,L,sc=.5+W/1700;
+for(k=0;k<M;k++){f=(k+.5)/M;y0=t-k*step;y1=y0-step;ax=X(y0);bx=X(y1);
+w=bw*(4+46*Math.pow(1-f,.75))*(.7+.3*Math.min(1,f/.12));o=(.95*(1-Math.pow(f,4))).toFixed(3);
+tx=bx-ax;ty=y1-y0;l=Math.hypot(tx,ty);ux=tx/l;uy=ty/l;nx=-uy;ny=ux;
+B[k].setAttribute('x1',ax);B[k].setAttribute('y1',y0);B[k].setAttribute('x2',bx);B[k].setAttribute('y2',y1);B[k].setAttribute('stroke-width',w);B[k].setAttribute('opacity',o);
+var q=w*.2;Hh[k].setAttribute('x1',ax+nx*q);Hh[k].setAttribute('y1',y0+ny*q);Hh[k].setAttribute('x2',bx+nx*q);Hh[k].setAttribute('y2',y1+ny*q);Hh[k].setAttribute('stroke-width',Math.max(.6,w*.14));Hh[k].setAttribute('opacity',(.5*o).toFixed(3));
+if(k%3==0){L=(10+34*Math.pow(1-f,.7))*sc;var px=ax-nx*w*.42,py=y0-ny*w*.42;
+S[j++].setAttribute('d','M'+px+' '+py+'L'+(px-nx*L+ux*L*1.1)+' '+(py-ny*L+uy*L*1.1)+'L'+(px+ux*step*2.2)+' '+(py+uy*step*2.2)+'Z');S[j-1].setAttribute('opacity',o)}}
+head.setAttribute('transform','translate('+X(t)+' '+t+') rotate('+ang(t)+') scale('+hs+')');
+LD.forEach(function(p,i){var y=t-p*D;Lg[i].setAttribute('transform','translate('+X(y)+' '+y+') rotate('+ang(y)+') scale('+(hs*.85)+')');Lg[i].setAttribute('opacity',(.95*(1-Math.pow(p,3))).toFixed(2))});
+seeds.forEach(function(s,i){var y=t-s[0]*D*.95;Sp[i].setAttribute('cx',X(y)+(s[1]-.5)*W*.42);Sp[i].setAttribute('cy',y);Sp[i].setAttribute('r',(1.2+s[2]*5.5)*bw);Sp[i].setAttribute('opacity',(.75*Math.pow(1-s[0],1.5)).toFixed(2))})}
+function loop(){var dh=Math.max(root.scrollHeight,innerHeight);tgt=(scrollY+innerHeight*.55)/dh*H;cur+=(tgt-cur)*.08;draw();raf=Math.abs(tgt-cur)>.4?requestAnimationFrame(loop):0}
+var tk=0;addEventListener('scroll',function(){if(!tk)tk=requestAnimationFrame(function(){tk=0;root.style.setProperty('--sy',scrollY)});if(!raf)raf=requestAnimationFrame(loop)},{passive:true});
+var rt;addEventListener('resize',function(){clearTimeout(rt);rt=setTimeout(build,200)});
+build();addEventListener('load',function(){setTimeout(build,300)});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){setTimeout(build,100)});
+var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.12});
+document.querySelectorAll('.rv').forEach(function(e){io.observe(e)});
+var last=0;addEventListener('pointermove',function(e){var n=performance.now();if(n-last<90)return;last=n;var s=20+Math.random()*40,d=document.createElement('i');d.className='drop';d.style.cssText='left:'+e.clientX+'px;top:'+e.clientY+'px;width:'+s+'px;height:'+s+'px';d.addEventListener('animationend',function(){d.remove()});document.body.appendChild(d)},{passive:true});
+})();
+</script>
 </body>
 </html>
